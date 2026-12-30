@@ -105,3 +105,35 @@ test('alert dates read naturally', async () => {
   const { niceDate } = await import('../server/alerts.js');
   assert.equal(niceDate('2026-04-30'), '30 Apr 2026');
 });
+
+test('a different version of the same brand is a mismatch (Lonart-DS with the plain Lonart number)', async () => {
+  const { buildVerdict } = await import('../server/verdict.js');
+  const plain = { nrn: '04-8969', name: 'Lonart Tablets', company: 'Greenlife Pharmaceutical Limited', status: 'Active' };
+  const ds = { nrn: '04-9927', name: 'Lonart-DS Tablets', company: 'Greenlife Pharmaceutical Limited', status: 'Active' };
+  assert.equal(buildVerdict({ nrn: '04-8969', seenName: 'Lonart-DS', product: plain, source: 'live' }).verdict, 'mismatch');
+  assert.equal(buildVerdict({ nrn: '04-9927', seenName: 'Lonart-DS', product: ds, source: 'live' }).verdict, 'match');
+  assert.equal(buildVerdict({ nrn: '04-8969', seenName: 'Lonart', product: plain, source: 'live' }).verdict, 'match');
+  const short = buildVerdict({ nrn: '04-9927', seenName: 'Lonart', product: ds, source: 'live' });
+  assert.equal(short.verdict, 'match');
+  assert.ok(short.notes.some((n) => n.includes('Lonart-DS Tablets')));
+});
+
+test('a hoax that only shares everyday health words with an old alert is not matched', async () => {
+  const data = await getAlerts({ fetchImpl: offline });
+  const withOld = { ...data, alerts: [...data.alerts,
+    { title: 'Public Alert No. 012/2019 – Unregistered Herbal Mixture Claiming to Cure Malaria and Typhoid in Days', summary: 'NAFDAC warns the public about a herbal mixture sold as a cure for malaria, typhoid and fever. Lime, garlic and water based remedies are not approved.', date: '2019-05-02', link: 'https://nafdac.gov.ng/example-old' }] };
+  const hoax = "Doctors don't want you to know this!!! NAFDAC confirmed that hot water with lime and garlic cures typhoid and malaria in 2 days. No need for drugs. SHARE BEFORE THEY DELETE IT!!!";
+  assert.equal(buildAlertVerdict(hoax, withOld, new Date('2026-12-30')).verdict, 'not_found');
+  const panadol = 'URGENT!!! NAFDAC has banned all Panadol Extra in Nigeria because it contains a deadly virus called Machupo. Do not take it!!! Forward to 10 groups to save lives';
+  assert.equal(buildAlertVerdict(panadol, withOld, new Date('2026-12-30')).verdict, 'not_found');
+});
+
+test('the test-guide messages still give the right answers', async () => {
+  const data = await getAlerts({ fetchImpl: offline });
+  const day = new Date('2026-12-30');
+  const v = (m) => buildAlertVerdict(m, data, day).verdict;
+  assert.equal(v("Mummy and Daddy please read!! NAFDAC has warned that FAKE Pyrantrin worm tablets (Pyrantel 125mg) are in the market. Don't give your children deworming drugs without checking o. Share to all parents"), 'official');
+  assert.equal(v('Please my people, NAFDAC said ViroActive+ that they are advertising as HIV cure is NOT registered. Don\'t buy it. HIV has no cure, stay on your ARVs!!'), 'official');
+  assert.equal(v('NAFDAC has announced a recall of selected batches of Doxycycline 100mg tablets. If you are taking it, check the batch number on your pack. Please share with family.'), 'official');
+  assert.equal(v('BREAKING: NAFDAC warns against fake Paludex malaria tablets (artemether/lumefantrine 80/480). Please forward to everyone!!!'), 'old');
+});

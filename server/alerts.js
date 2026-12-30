@@ -29,6 +29,16 @@ warns warning urgent breaking people family friends broadcast message beware don
 medicine medicines product products brand brands manufactured agency regulatory update updated report reports risk
 health who about have has are was were been being they them their there what when where which will would your you our`.split(/\s+/));
 
+// Everyday health words that appear in many alerts (and in many hoaxes). They still add to a score,
+// but a message must ALSO share something specific with an alert (a product or brand name in its
+// title, or a NAFDAC number) to count as that alert. Otherwise "garlic cures malaria and typhoid"
+// would match any old alert that mentions malaria or typhoid.
+const GENERIC = new Set(`malaria typhoid fever fevers cure cures cured curing heal heals healing treat treats treatment
+kill kills killed killing deadly death deaths dies died virus viruses disease diseases infection infections pain pains
+cancer diabetes hypertension pressure blood cholera covid ebola lassa mpox herbal herbs herb mixture natural remedy
+remedies water lime lemon garlic ginger salt honey doctor doctors know days hours weeks banned bans banning sell selling
+sold contains contain children child babies baby pregnant women adults body immune system cough cold flu`.split(/\s+/));
+
 export function tokens(text) {
   return decode(text)
     .toLowerCase()
@@ -110,7 +120,10 @@ export function matchAlerts(message, alerts) {
     let score = shared.reduce((s, t) => s + Math.log(1 + n / docFreq.get(t)), 0);
     const nrnHit = msgNrns.find((nrn) => `${a.title} ${a.summary}`.toUpperCase().includes(nrn));
     if (nrnHit) score += 10;
-    return { ...a, score: +score.toFixed(2), shared, nrnHit: nrnHit ?? null };
+    // Specific words both share that name THIS alert: in its title, and not everyday health words.
+    const titleWords = new Set(tokens(a.title));
+    const anchors = shared.filter((t) => titleWords.has(t) && !GENERIC.has(t));
+    return { ...a, score: +score.toFixed(2), shared, anchors, nrnHit: nrnHit ?? null };
   });
   return scored.filter((a) => a.score > 0).sort((a, b) => b.score - a.score || b.date.localeCompare(a.date));
 }
@@ -135,7 +148,8 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 export const niceDate = (iso) => { const [y, m, d] = String(iso).split('-').map(Number); return y && m && d ? `${d} ${MONTH_NAMES[m - 1]} ${y}` : iso; };
 
 export function buildAlertVerdict(message, { alerts, source, savedOn }, today = new Date()) {
-  const matches = matchAlerts(message, alerts);
+  // Only alerts that share a NAFDAC number or a specific name with the message can count.
+  const matches = matchAlerts(message, alerts).filter((a) => a.nrnHit || a.anchors.length);
   const best = matches[0];
   const strong = best && (best.nrnHit || best.score >= 4);
   const signs = hoaxSigns(message);
