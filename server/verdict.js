@@ -35,6 +35,24 @@ function close(a, b) {
   return edits + (a.length - i) + (b.length - j) <= 1;
 }
 
+// Words that mark a different VERSION of the same brand (Lonart vs Lonart-DS, Panadol vs Panadol Extra).
+// Each version has its own NAFDAC number, so a DS pack with the plain Lonart number is a warning sign.
+const VERSION_WORDS = new Set(['ds', 'forte', 'extra', 'plus', 'junior', 'jnr', 'xr', 'sr', 'er', 'cr', 'mr', 'la', 'dispersible',
+  'max', 'kids', 'paediatric', 'pediatric', 'baby', 'infant', 'advance', 'duo', 'night', 'cold', 'retard']);
+const rawWords = (text) => String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean);
+const versionWords = (text) => rawWords(text).filter((w) => VERSION_WORDS.has(w));
+
+// Version words on the pack that NAFDAC's record for this number doesn't have, e.g. ['ds'].
+export function extraVersionWords(seen, registeredName) {
+  const reg = new Set(rawWords(registeredName));
+  return versionWords(seen).filter((w) => !reg.has(w));
+}
+// Version words in NAFDAC's record that the person didn't type, e.g. typed "Panadol" for "Panadol Extra".
+export function missingVersionWords(seen, registeredName) {
+  const typed = new Set(rawWords(seen));
+  return versionWords(registeredName).filter((w) => !typed.has(w));
+}
+
 // Does the name the user saw on the pack match the registered product?
 // The brand word (first real word of the registered name) must appear.
 export function nameMatches(seen, registeredName) {
@@ -70,10 +88,20 @@ export function buildVerdict({ nrn, seenName = '', product, source, validNumber 
       explain: "First, check you typed it exactly as it's printed on the pack. If it's right, this is a serious warning sign: real medicines in Nigeria must be registered. Don't take it until a pharmacist checks it, and report it to NAFDAC." };
   }
 
+  const extra = seenName ? extraVersionWords(seenName, product.name) : [];
+  if (seenName && nameMatches(seenName, product.name) && extra.length) {
+    return { ...base, verdict: 'mismatch',
+      headline: 'This number belongs to a different version of this medicine',
+      explain: `NAFDAC registered ${product.nrn} to "${product.name}", but your pack says "${seenName}". Each version (like DS, Forte or Extra) has its own NAFDAC number. A pack with the wrong version's number is a warning sign. Don't take it until a pharmacist checks it.` };
+  }
   if (seenName && !nameMatches(seenName, product.name)) {
     return { ...base, verdict: 'mismatch',
       headline: `This number belongs to a different medicine`,
       explain: `NAFDAC registered ${product.nrn} to "${product.name}" by ${product.company}, not "${seenName}". Fake medicines often copy a real number from another product. Don't take it until a pharmacist checks it.` };
+  }
+
+  if (seenName && missingVersionWords(seenName, product.name).length) {
+    base.notes.push(`NAFDAC's record for this number is "${product.name}". Make sure your pack says exactly that, not a different version.`);
   }
 
   const left = daysUntil(product.registrationEnds, today);
