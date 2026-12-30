@@ -93,8 +93,10 @@ function AlertLink({ a }) {
   );
 }
 
-function ShareReply({ text }) {
+function ShareReply({ text: reply }) {
   const [copied, setCopied] = useState(false);
+  // Add this app's own address (localhost on a laptop, the Render link once deployed), so people can try it too.
+  const text = reply.replace('(Checked with ShineYourEye)', `(Checked with ShineYourEye: ${window.location.origin})`);
   async function copy() {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked: user can select the text */ }
   }
