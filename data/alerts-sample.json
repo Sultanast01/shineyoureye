@@ -1,0 +1,91 @@
+{
+ "source": "NAFDAC Recalls and Safety Alerts (nafdac.gov.ng)",
+ "savedOn": "2026-12-29",
+ "note": "A small sample used when nafdac.gov.ng can't be reached. Run `npm run alerts-refresh` to save the newest 200.",
+ "alerts": [
+  {
+   "date": "2026-12-19",
+   "title": "Public Alert No. 044/2026 – Alert on Counterfeit Pyrantrin® (Pyrantel Pamoate) Tablets 125 mg",
+   "link": "https://nafdac.gov.ng/public-alert-no-044-2026-alert-on-counterfeit-pyrantrin-pyrantel-pamoate-tablets-125-mg/",
+   "summary": ""
+  },
+  {
+   "date": "2026-12-19",
+   "title": "Public Alert No. 050/2026 – Voluntary Recall of Selected Batches of Doxycycline 100 Mg Tablets",
+   "link": "https://nafdac.gov.ng/public-alert-no-050-2026-voluntary-recall-of-selected-batches-of-doxycycline-100-mg-tablets/",
+   "summary": ""
+  },
+  {
+   "date": "2026-08-19",
+   "title": "Public Alert No. 042/2026-Alert on the Seizure of Suspected Substandard and Falsified BPPL Artemether/Lumefantrine 80mg/480mg",
+   "link": "https://nafdac.gov.ng/public-alert-no-042-2026-alert-on-the-seizure-of-suspected-substandard-and-falsified-bppl-artemether-lumefantrine-80mg-480mg/",
+   "summary": ""
+  },
+  {
+   "date": "2026-04-30",
+   "title": "Public Alert No. 024/2026 – Alert on Counterfeit Augmentin 625mg Tablets (Batch No. AC3N) in Nigeria",
+   "link": "https://nafdac.gov.ng/public-alert-no-024-2026-alert-on-counterfeit-augmentin-625mg-tablets-batch-no-ac3n-in-nigeria/",
+   "summary": ""
+  },
+  {
+   "date": "2026-03-25",
+   "title": "Public Alert No. 023/2026 – Alert on Counterfeit Brands of Proguanil (Projeanil and Re-granil) Tablet B.P 100mg with Fake NAFDAC Registration Number (04-6433) found in Nigeria",
+   "link": "https://nafdac.gov.ng/public-alert-no-023-2026-alert-on-counterfeit-brands-of-proguanil-projeanil-and-re-granil-tablet-b-p-100mg-with-fake-nafdac-registration-number-04-6433-found-in-nigeria/",
+   "summary": ""
+  },
+  {
+   "date": "2026-03-14",
+   "title": "Public Alert No. 020/2026 -Alert on Unregistered ViroActive+ Drug Purported to Cure HIV",
+   "link": "https://nafdac.gov.ng/public-alert-no-020-2026-alert-on-unregistered-viroactive-drug-purported-to-cure-hiv/",
+   "summary": ""
+  },
+  {
+   "date": "2025-09-19",
+   "title": "Updated Public Alert No. 030A/2025 – Sale of Confirmed Substandard ARTEMETRIN DS Tablets",
+   "link": "https://nafdac.gov.ng/public-alert-no-030a-2025-sale-of-confirmed-substandard-artemetrin-ds-tablets/",
+   "summary": ""
+  },
+  {
+   "date": "2025-09-19",
+   "title": "Public Alert No. 030B/2025 – Sale of Confirmed Falsified CIPROFIT 500",
+   "link": "https://nafdac.gov.ng/updated-public-alert-no-030b-2025-sale-of-confirmed-falsified-ciprofit-500/",
+   "summary": ""
+  },
+  {
+   "date": "2025-08-22",
+   "title": "Public Alert No. 027/2025 – Alert on Confirmed Counterfeit Postinor2 (Levonorgestrel 0.75mg) in Nigeria",
+   "link": "https://nafdac.gov.ng/public-alert-no-027-2025-alert-on-confirmed-counterfeit-postinor2-levonorgestrel-0-75mg-in-nigeria/",
+   "summary": ""
+  },
+  {
+   "date": "2025-04-07",
+   "title": "Public Alert No. 08/2025 –Alert on the Presence of Counterfeit Artemether/Lumefantrine Tablets Circulating Under Brand Name Aflotin 20/120 in Nigeria",
+   "link": "https://nafdac.gov.ng/public-alert-no-08-2025-alert-on-the-presence-of-counterfeit-artemether-lumefantrine-tablets-circulating-under-brand-name-aflotin-20-120-in-nigeria/",
+   "summary": ""
+  },
+  {
+   "date": "2025-03-11",
+   "title": "Public Alert No. 05/2025 – Alert on the Circulation of Falsified Cikatem (Artemether 180mg/Lumefantrine 1080mg) with Falsified NAFDAC Registration Number NRN A11-100025",
+   "link": "https://nafdac.gov.ng/public-alert-no-05-2025-alert-on-the-circulation-of-falsified-cikatem-artemether-180mg-lumefantrine-1080mg-with-falsified-nafdac-registration-number-nrn-a11-100025/",
+   "summary": ""
+  },
+  {
+   "date": "2024-12-11",
+   "title": "Public Alert No. 049/2024 -Sales and Distribution of Confirmed Counterfeit Paludex (Artemether/Lumefantrine ) Tablets (80mg/480mg) and Suspension (20mg/120mg)",
+   "link": "https://nafdac.gov.ng/public-alert-no-049-2024-sales-and-distribution-of-confirmed-counterfeit-paludex-artemether-lumefantrine-tablets-80mg-480mg-and-suspension-20mg-120mg/",
+   "summary": ""
+  },
+  {
+   "date": "2024-04-10",
+   "title": "Public Alert No. 013/2024 -Alert on Recall of Benylin Paediatrics Syrup in Nigeria",
+   "link": "https://nafdac.gov.ng/public-alert-no-013-2024-alert-on-recall-of-benylin-paediatrics-syrup-in-nigeria/",
+   "summary": ""
+  },
+  {
+   "date": "2024-01-30",
+   "title": "Public Alert No. 07/2024 – Alert on Suspected Falsified Chloroquine Tablets",
+   "link": "https://nafdac.gov.ng/public-alert-no-07-2024-alert-on-suspected-falsified-chloroquine-tablets/",
+   "summary": ""
+  }
+ ]
+}
