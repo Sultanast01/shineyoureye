@@ -38,12 +38,37 @@ const GENERIC = new Set(`malaria typhoid fever fevers cure cures cured curing he
 kill kills killed killing deadly death deaths dies died virus viruses disease diseases infection infections pain pains
 cancer diabetes hypertension pressure blood cholera covid ebola lassa mpox herbal herbs herb mixture natural remedy
 remedies water lime lemon garlic ginger salt honey doctor doctors know days hours weeks banned bans banning sell selling
-sold contains contain children child babies baby pregnant women adults body immune system cough cold flu`.split(/\s+/));
+sold contains contain children child babies baby pregnant women adults body immune system cough cold flu
+vaccine vaccines vaccination vaccinated antibiotic antibiotics infertility poison poisoning toxic chemical chemicals
+extra plus forte junior original regular strong super ultra advanced new old real true truth news fact facts
+because after before also very more most some many much just only like make made makes take taking taken give gives
+every other still even again today tonight tomorrow yesterday want need think said says tell told hear heard read reading
+save saves lives life live living group groups girls boys mother mothers father fathers parents wife husband man woman men
+nigerians country government state states hospital hospitals clinic pharmacy pharmacist pharmacists chemist nurse nurses
+cause causes caused effect effects side danger dangerous serious possible stopped warned confirm confirms announced
+house home school church mosque street everybody anyone someone nobody delete deleted before quickly fast immediately
+shop shops store stores close closed open opened owner owners customer customers money price prices cheap
+ghana india china pakistan cameroon chad niger benin togo kenya egypt africa african south north east west europe
+european union united kingdom america american states france germany brazil indonesia philippines singapore
+lagos abuja kano ibadan oyo kaduna enugu onitsha aba port harcourt benue anambra delta rivers ogun
+mercury lead formalin asbestos steroids steroid metal metals plastic glass worms worm rat rats snake`.split(/\s+/));
+
+// Everyday product types and very common medicines. Sharing one of these with an alert means the message is
+// RELATED to it ("plastic rice" vs a recalled rice brand), not that NAFDAC issued it. To count as the same
+// alert, a message must also share a specific name (a brand like Pyrantrin) or a NAFDAC number.
+const PRODUCT_TYPES = new Set(`paracetamol rice drink drinks juice soda sodas milk water sugar salt oil oils noodles sausage
+cube cubes seasoning sweet sweets candy chocolate biscuit biscuits bread flour beans tomato tomatoes pepper fish meat chicken
+eggs egg butter peanut mayonnaise cereal cereals formula powder soap soaps toothpaste cream lotion lotions deodorant perfume
+hair skin beauty bleaching whitening lightening pads pad diaper diapers condom condoms vitamin vitamins supplement supplements
+energy alcohol beer wine spray needle needles syringe syringes mask masks gloves kits test strips insecticide paint sanitiser
+sanitizer
+ibuprofen codeine tramadol diclofenac amoxicillin ampicillin cloxacillin chloroquine metronidazole ciprofloxacin insulin oxytocin`.split(/\s+/));
 
 export function tokens(text) {
   return decode(text)
     .toLowerCase()
     .replace(/[®™]/g, '')
+    .replace(/([a-z])(\d)/g, '$1 $2') // "Postinor2" and "Postinor 2" both give "postinor"
     .replace(/[^a-z0-9]+/g, ' ')
     .split(' ')
     .filter((w) => w.length >= 4 && !COMMON.has(w) && !/^\d+$/.test(w));
@@ -124,7 +149,8 @@ export function matchAlerts(message, alerts) {
     // Specific words both share that name THIS alert: in its title, and not everyday health words.
     const titleWords = new Set(tokens(a.title));
     const anchors = shared.filter((t) => titleWords.has(t) && !GENERIC.has(t));
-    return { ...a, score: +score.toFixed(2), shared, anchors, nrnHit: nrnHit ?? null };
+    const names = anchors.filter((t) => !PRODUCT_TYPES.has(t)); // brand or medicine names, not "rice" or "drink"
+    return { ...a, score: +score.toFixed(2), shared, anchors, names, nrnHit: nrnHit ?? null };
   });
   return scored.filter((a) => a.score > 0).sort((a, b) => b.score - a.score || b.date.localeCompare(a.date));
 }
@@ -175,7 +201,9 @@ export function buildAlertVerdict(message, { alerts, source, savedOn }, today = 
   // Only alerts that share a NAFDAC number or a specific name with the message can count.
   const matches = matchAlerts(message, alerts).filter((a) => a.nrnHit || a.anchors.length);
   const best = matches[0];
-  const strong = best && (best.nrnHit || best.score >= 4);
+  // The bar scales with how many alerts we have (fewer alerts = lower scores), so the small saved copy works too.
+  const bar = Math.min(3, Math.log(1 + alerts.length / 2));
+  const strong = best && (best.nrnHit || (best.score >= bar && best.names.length > 0));
   const signs = hoaxSigns(message);
   const base = { source, savedOn: savedOn ?? null, hoaxSigns: signs, matches: matches.slice(0, 3), checkedCount: alerts.length };
 
@@ -183,7 +211,10 @@ export function buildAlertVerdict(message, { alerts, source, savedOn }, today = 
     return { ...base, verdict: 'unknown', headline: "We couldn't reach NAFDAC's alerts right now",
       explain: 'Please try again in a minute, or check nafdac.gov.ng/category/recalls-and-alerts yourself.' };
   }
-  if (strong) {
+  // A known myth beats a match on names alone ("the new vaccine causes infertility" is a myth, even though
+  // NAFDAC once warned about a fake anthrax vaccine). Only a shared NAFDAC number beats a myth.
+  const myth = findMyth(message);
+  if (strong && (best.nrnHit || !myth)) {
     const ageDays = Math.floor((today - Date.parse(best.date)) / DAY);
     const old = ageDays > 365;
     return { ...base, verdict: old ? 'old' : 'official',
@@ -194,7 +225,6 @@ export function buildAlertVerdict(message, { alerts, source, savedOn }, today = 
       reply: replyText(old ? 'old' : 'official', best) };
   }
   // Not a real alert, but repeats a well-known health myth: say so, with the fact.
-  const myth = findMyth(message);
   if (myth) {
     return { ...base, verdict: 'myth', myth: { id: myth.id, myth: myth.myth, fact: myth.fact, source: myth.source },
       headline: 'This repeats a known health myth',

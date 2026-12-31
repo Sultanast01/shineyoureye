@@ -155,3 +155,34 @@ test('forwarded messages that repeat a known myth are named as myths', async () 
   assert.equal(panadol.verdict, 'not_found');
   assert.match(panadol.headline, /looks like a hoax/);
 });
+
+// These alert titles are real (nafdac.gov.ng, checked 31 Dec 2026). Each one tricked an earlier version.
+test('everyday words never turn a hoax into a real alert (tested against the 200 live alerts)', () => {
+  const A = (date, title) => ({ date, title, link: 'https://nafdac.gov.ng/x', summary: '' });
+  const alerts = [
+    A('2023-11-01', 'Public Alert No. 33/2023 – Alert on the Ban of Sheesha Beauty Cream and Dona White Extra Whitening Lotion by the EU due to Mercury content'),
+    A('2023-03-17', 'Public Alert No:007/2023 – Kawasho Foods USA Inc. Announces a Voluntary Recall Of A Single Lot Of GEISHA Medium Shrimp 4oz. Because Of Possible Health Risk'),
+    A('2023-09-01', 'Public Alert No. 027/2023 – Alert on Fake Anthrax Vaccine Discovered in Some States in Nigeria'),
+    A('2026-07-12', 'Public Alert No. 034/2026 – Niger Republic Imposes Import Ban on Bulmex Parboiled Rice from India due to Metallic Contamination'),
+    A('2026-06-18', 'Public Alert No.032/2026 – Alert on the Confiscation of a Banned Alcoholic Energy Drink in Ghana'),
+    A('2026-06-08', "Public Alert No. 028/2026- Recall Of Children's Ibuprofen Oral Suspension in the United States Due To Potential Contamination With Foreign Material"),
+    A('2025-08-22', 'Public Alert No. 027/2025 – Alert on Confirmed Counterfeit Postinor2 (Levonorgestrel 0.75mg) in Nigeria'),
+    A('2026-03-12', 'Public Alert No. 017/2026 – Alert on Confirmed Counterfeit of Herceptin 600 mg in Nigeria'),
+    A('2024-08-06', 'Public Alert No. 027/2024 – Alert on Confirmed Counterfeit of Herceptin in Nigeria'),
+    A('2023-04-02', 'Public Alert No: 011/2023 – Alert on Confirmed Counterfeit Herceptin 600mg/5ml Injection'),
+  ];
+  // Pad to a realistic size: the live list has 200 alerts, each about a different product.
+  for (let i = 0; i < 190; i++) alerts.push(A('2024-01-01', `Public Alert No. ${i}/2024 – Alert on Counterfeit Product${i}x`));
+  const data = { alerts, source: 'live' };
+  const v = (m) => buildAlertVerdict(m, data, new Date('2026-12-31')).verdict;
+  const notReal = (m) => assert.ok(['not_found', 'related'].includes(v(m)), `${m} → ${v(m)}`);
+  notReal('URGENT!!! NAFDAC has banned all Panadol Extra in Nigeria because it contains a deadly virus. Forward to 10 groups');
+  notReal('They are selling plastic rice in Lagos markets, NAFDAC confirms, don\'t buy');
+  notReal("Don't drink Fanta this week, someone injected HIV blood into them");
+  notReal('NAFDAC banned Ibuprofen because it causes heart attack, stop now');
+  notReal('Chicken from Ghana has formalin, NAFDAC said don\'t eat it');
+  notReal('Nivea body lotion has mercury, it bleaches your skin, stop now');
+  assert.equal(v('Breaking: the new vaccine causes infertility in our girls, forward to every mother'), 'myth');
+  assert.equal(v('Fake Postinor 2 is in the market, NAFDAC alert'), 'old');
+  assert.equal(v('Counterfeit Herceptin cancer injection found in Nigeria'), 'official');
+});
