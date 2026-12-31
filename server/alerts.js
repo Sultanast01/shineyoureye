@@ -1,3 +1,4 @@
+import { MYTHS } from '../src/content.js';
 // Checks a forwarded "drug alert" message against NAFDAC's official public alerts.
 //
 // Where the alerts come from: nafdac.gov.ng is a WordPress site, and WordPress publishes
@@ -147,6 +148,29 @@ const DAY = 86_400_000;
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const niceDate = (iso) => { const [y, m, d] = String(iso).split('-').map(Number); return y && m && d ? `${d} ${MONTH_NAMES[m - 1]} ${y}` : iso; };
 
+// Well-known health myths that get forwarded. A message repeats one when it has a word from EVERY group.
+// Matched on whole words, so short words never hit inside longer ones.
+const MYTH_SIGNS = {
+  'salt-water': [['salt', 'saltwater'], ['water', 'saltwater'], ['malaria', 'typhoid', 'fever', 'virus', 'covid', 'cure', 'cures', 'kill', 'kills', 'treat', 'treats']],
+  'herbal-cure': [['garlic', 'ginger', 'lime', 'lemon', 'herbal', 'herbs', 'agbo', 'bitter', 'leaf', 'leaves', 'honey', 'onion', 'mixture', 'concoction'],
+    ['cure', 'cures', 'cured', 'heal', 'heals', 'kills', 'kill', 'flush', 'flushes', 'remove', 'removes', 'treat', 'treats']],
+  'antibiotics-flu': [['antibiotic', 'antibiotics', 'amoxicillin', 'ampiclox', 'augmentin', 'septrin', 'flagyl'], ['flu', 'cold', 'colds', 'catarrh', 'cough', 'virus']],
+  'stop-antibiotics': [['antibiotic', 'antibiotics', 'amoxicillin', 'ampiclox', 'augmentin'], ['stop', 'stopping'], ['better', 'fine', 'well', 'feel']],
+  'vaccines': [['vaccine', 'vaccines', 'vaccination', 'vaccinated', 'immunisation', 'immunization', 'jab'],
+    ['infertility', 'infertile', 'sterile', 'sterility', 'barren', 'chip', 'microchip', 'autism', 'poison', 'kills']],
+  'every-fever': [['fever', 'fevers'], ['malaria'], ['every', 'all', 'always', 'any']],
+};
+const words = (text) => new Set(String(text).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean));
+
+// Which known myth (if any) does this message repeat?
+export function findMyth(message) {
+  const w = words(message);
+  for (const [id, groups] of Object.entries(MYTH_SIGNS)) {
+    if (groups.every((g) => g.some((x) => w.has(x)))) return MYTHS.find((m) => m.id === id) ?? null;
+  }
+  return null;
+}
+
 export function buildAlertVerdict(message, { alerts, source, savedOn }, today = new Date()) {
   // Only alerts that share a NAFDAC number or a specific name with the message can count.
   const matches = matchAlerts(message, alerts).filter((a) => a.nrnHit || a.anchors.length);
@@ -169,19 +193,29 @@ export function buildAlertVerdict(message, { alerts, source, savedOn }, today = 
         : `NAFDAC published it on ${niceDate(best.date)}. Read the official notice, check whether the batch on your pack is listed, and stop using an affected product.`,
       reply: replyText(old ? 'old' : 'official', best) };
   }
+  // Not a real alert, but repeats a well-known health myth: say so, with the fact.
+  const myth = findMyth(message);
+  if (myth) {
+    return { ...base, verdict: 'myth', myth: { id: myth.id, myth: myth.myth, fact: myth.fact, source: myth.source },
+      headline: 'This repeats a known health myth',
+      explain: "No official NAFDAC alert says this. See the fact below, and please don't forward it.",
+      reply: replyText('myth', null, myth) };
+  }
   if (best && best.score >= 2) {
     return { ...base, verdict: 'related', headline: 'We found related NAFDAC alerts, but not an exact match',
       explain: 'Compare the product name and batch number carefully with the official notices below before you believe or forward the message.',
       reply: replyText('related', best) };
   }
-  return { ...base, verdict: 'not_found', headline: 'No official NAFDAC alert matches this message',
+  return { ...base, verdict: 'not_found',
+    headline: signs.length >= 2 ? 'No official NAFDAC alert, and this looks like a hoax' : 'No official NAFDAC alert matches this message',
     explain: `We checked ${alerts.length} official NAFDAC alerts and none match. That doesn't prove it's false, but don't forward it until it's confirmed on nafdac.gov.ng.`,
     reply: replyText('not_found') };
 }
 
 const ALERTS_PAGE = 'https://nafdac.gov.ng/category/recalls-and-alerts/';
 
-export function replyText(verdict, alert) {
+export function replyText(verdict, alert, myth) {
+  if (verdict === 'myth') return `I checked: this is a common health myth. ${myth.fact} NAFDAC has no alert saying this, so let's not forward it. (Checked with ShineYourEye)`;
   if (verdict === 'official') return `I checked: this is a real NAFDAC alert (${niceDate(alert.date)}). Here's the official notice: ${alert.link} Please check the batch number on your pack before using it. (Checked with ShineYourEye)`;
   if (verdict === 'old') return `I checked: NAFDAC did issue this alert, but on ${niceDate(alert.date)}, so it's old news. Official notice: ${alert.link} (Checked with ShineYourEye)`;
   if (verdict === 'related') return `I checked NAFDAC's official alerts. There's a related one, but not an exact match: ${alert.link} Let's confirm the details before forwarding. (Checked with ShineYourEye)`;

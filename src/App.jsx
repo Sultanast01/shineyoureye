@@ -9,7 +9,8 @@ import { plainFor, VERDICT_EN, VERDICT_PCM, VERDICT_YO, TEST_MEDICINES, TRICK_TE
 // How long the opening animation shows. It always plays; there is no skip.
 const SPLASH_MS = 3200;
 // NAFDAC's free phone line, for the "Call NAFDAC" button on a bad result.
-const NAFDAC_PHONE = '08001623322';
+const NAFDAC_PHONE = '08001623322'; // NAFDAC complaints line, 0800-1-NAFDAC (checked on nafdac.gov.ng, Dec 2026)
+const NAFDAC_SMS = '20543'; // NAFDAC's free PRASCOR SMS short code for consumer complaints (nafdac.gov.ng)
 
 // ---------- examples judges can tap (all use real NAFDAC records) ----------
 const ALERT_EXAMPLES = [
@@ -31,6 +32,7 @@ const ALERT_STYLE = {
   official: { tone: 'good', icon: '✓', tag: 'Official NAFDAC alert' },
   old: { tone: 'wait', icon: '⏳', tag: 'Real, but old' },
   related: { tone: 'wait', icon: '≈', tag: 'Related alerts only' },
+  myth: { tone: 'bad', icon: '✕', tag: 'Known health myth' },
   not_found: { tone: 'wait', icon: '!', tag: 'No official alert' },
   unknown: { tone: 'wait', icon: '?', tag: "Couldn't check" },
 };
@@ -357,6 +359,8 @@ function WhatToDo({ result }) {
     ? ["Don't take it. Expired medicine may not work, or may harm you.", 'Take it back to where you bought it and ask for a new pack.', 'Already took some and feel unwell? See a health worker now.']
     : ["Stop. Don't take it, and don't give it to anyone.", 'Keep the pack and receipt. They help NAFDAC trace the seller.', 'Already took some and feel unwell? See a health worker now.'];
   const name = result.seenName || result.product?.name || '';
+  // NAFDAC's free SMS line for reporting suspected fakes (PRASCOR, short code 20543, all networks).
+  const sms = `Suspected fake medicine: ${name || 'unknown name'}, NAFDAC No. ${result.nrn}. Bought at: `;
   const warn = `Shine your eye! I checked ${name ? `${name} ` : ''}(NAFDAC No. ${result.nrn}) on ShineYourEye: ${result.headline}. Please don't buy or take it. Check yours here: ${window.location.origin}`;
   return (
     <div className="glass todo">
@@ -364,6 +368,7 @@ function WhatToDo({ result }) {
       <ol>{steps.map((t) => <li key={t}>{t}</li>)}</ol>
       <div className="todo-actions">
         {!expired && <a className="danger-btn" href={`tel:${NAFDAC_PHONE}`}><I.Phone width={18} /> Call NAFDAC</a>}
+        {!expired && <a className="calm-btn" href={`sms:${NAFDAC_SMS}?&body=${encodeURIComponent(sms)}`}><I.Chat width={18} /> Text NAFDAC (free)</a>}
         <a className="calm-btn" href={`https://wa.me/?text=${encodeURIComponent(warn)}`} target="_blank" rel="noreferrer"><I.Share width={18} /> Warn my group</a>
       </div>
     </div>
@@ -409,7 +414,17 @@ function AlertResult({ result }) {
   return (
     <section className={`result ${s.tone}`} aria-live="polite">
       <Verdict style={s} headline={result.headline} explain={result.explain} />
-      {result.matches?.length > 0 && result.verdict !== 'not_found' && (
+      {result.myth && (
+        <div className="glass block">
+          <h3>The myth and the fact</h3>
+          <dl>
+            <Fact label="Myth" value={result.myth.myth} />
+            <Fact label="Fact" value={result.myth.fact} />
+            <Fact label="Source" value={result.myth.source} />
+          </dl>
+        </div>
+      )}
+      {result.matches?.length > 0 && result.verdict !== 'not_found' && result.verdict !== 'myth' && (
         <div className="glass block">
           <h3>{result.verdict === 'official' || result.verdict === 'old' ? 'The official NAFDAC notice' : 'Closest NAFDAC alerts'}</h3>
           {result.matches.slice(0, result.verdict === 'not_found' ? 0 : 3).map((a) => <AlertLink key={a.link} a={a} />)}

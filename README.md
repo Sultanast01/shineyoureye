@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="LIVE-LINK"><b>Try it live</b></a> ·
+  <a href="https://shineyoureye.onrender.com"><b>Try it live</b></a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#run-it-on-your-computer">Run it</a> ·
   <a href="#what-it-cant-do">What it can't do</a>
@@ -32,14 +32,14 @@ Built for **HackTheCure 2026**, Health Education & Misinformation track.
   - 🔴 **Flagged:** NAFDAC has publicly warned that this number is used on fakes.
   - 🔴 **Does not match:** the number is real but belongs to a *different* medicine, or a different version (like Lonart vs Lonart-DS). This is a common faker's trick.
   - 🔴 **Not registered:** no product in the Greenbook has this number.
-- **What to do now:** red results come with simple steps, a **Call NAFDAC** button and **Warn my group** for WhatsApp.
+- **What to do now:** red results come with simple steps, **Call NAFDAC**, **Text NAFDAC** (free, using NAFDAC's own SMS short code 20543) and **Warn my group** for WhatsApp.
 - **In plain words:** a short, leaflet-based summary of common medicines (malaria, paracetamol, antibiotics and more).
 
 <p align="center">
   <img src="docs/screens-2.png" alt="A hoax alert spotted, the Learn tab with a daily myth or fact question, and the scan screen" width="100%">
 </p>
 
-- **Check an alert:** paste a forwarded message. The app tells you if NAFDAC really issued it, if it's old news, or if it's not an official alert. It points out hoax warning signs and writes a reply you can send back to the group.
+- **Check an alert:** paste a forwarded message. The app tells you if NAFDAC really issued it, if it's old news, if it repeats a **known health myth** (like "salt water kills malaria"), or if there's no official alert. It points out hoax warning signs and writes a reply you can send back to the group.
 - **Learn:** a daily "myth or fact?" question with a streak, and cards that flip from a common health myth to the fact.
 - **Read it to me:** recorded voices in English and Yorùbá, and the phone's own voice for Pidgin.
 

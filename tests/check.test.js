@@ -90,7 +90,7 @@ test('alert checker finds the real NAFDAC alert for a forwarded message', async 
 test('alert checker says old, related or not found', async () => {
   const data = await getAlerts({ fetchImpl: offline });
   assert.equal(buildAlertVerdict('Please beware, Paludex artemether lumefantrine tablets are counterfeit', data, new Date('2026-12-29')).verdict, 'old');
-  assert.equal(buildAlertVerdict('NAFDAC says drinking hot water and salt kills malaria in one day, forward to all groups', data).verdict, 'not_found');
+  assert.equal(buildAlertVerdict('NAFDAC says drinking hot water and salt kills malaria in one day, forward to all groups', data).verdict, 'myth');
 });
 
 test('finds NAFDAC numbers named in alerts', async () => {
@@ -123,7 +123,8 @@ test('a hoax that only shares everyday health words with an old alert is not mat
   const withOld = { ...data, alerts: [...data.alerts,
     { title: 'Public Alert No. 012/2019 – Unregistered Herbal Mixture Claiming to Cure Malaria and Typhoid in Days', summary: 'NAFDAC warns the public about a herbal mixture sold as a cure for malaria, typhoid and fever. Lime, garlic and water based remedies are not approved.', date: '2019-05-02', link: 'https://nafdac.gov.ng/example-old' }] };
   const hoax = "Doctors don't want you to know this!!! NAFDAC confirmed that hot water with lime and garlic cures typhoid and malaria in 2 days. No need for drugs. SHARE BEFORE THEY DELETE IT!!!";
-  assert.equal(buildAlertVerdict(hoax, withOld, new Date('2026-12-30')).verdict, 'not_found');
+  // it isn't matched to the old alert; it's named as the herbal-cure myth instead
+  assert.equal(buildAlertVerdict(hoax, withOld, new Date('2026-12-30')).verdict, 'myth');
   const panadol = 'URGENT!!! NAFDAC has banned all Panadol Extra in Nigeria because it contains a deadly virus called Machupo. Do not take it!!! Forward to 10 groups to save lives';
   assert.equal(buildAlertVerdict(panadol, withOld, new Date('2026-12-30')).verdict, 'not_found');
 });
@@ -136,4 +137,21 @@ test('the test-guide messages still give the right answers', async () => {
   assert.equal(v('Please my people, NAFDAC said ViroActive+ that they are advertising as HIV cure is NOT registered. Don\'t buy it. HIV has no cure, stay on your ARVs!!'), 'official');
   assert.equal(v('NAFDAC has announced a recall of selected batches of Doxycycline 100mg tablets. If you are taking it, check the batch number on your pack. Please share with family.'), 'official');
   assert.equal(v('BREAKING: NAFDAC warns against fake Paludex malaria tablets (artemether/lumefantrine 80/480). Please forward to everyone!!!'), 'old');
+});
+
+test('forwarded messages that repeat a known myth are named as myths', async () => {
+  const data = await getAlerts({ fetchImpl: offline });
+  const day = new Date('2026-12-30');
+  const v = (m) => buildAlertVerdict(m, data, day);
+  const salt = v('URGENT URGENT!!! NAFDAC SAYS DRINKING HOT WATER AND SALT KILLS MALARIA IN ONE DAY. Forward to all your groups now!!!');
+  assert.equal(salt.verdict, 'myth'); assert.equal(salt.myth.id, 'salt-water');
+  assert.equal(v("Doctors don't want you to know this!!! NAFDAC confirmed that hot water with lime and garlic cures typhoid and malaria in 2 days. SHARE BEFORE THEY DELETE IT!!!").verdict, 'myth');
+  assert.equal(v('Breaking: the new vaccine causes infertility in our girls, forward to every mother').myth.id, 'vaccines');
+  assert.equal(v('Take amoxicillin for your cold and catarrh, it works fast').myth.id, 'antibiotics-flu');
+  // a real alert still wins over a myth word
+  assert.equal(v("Mummy and Daddy please read!! NAFDAC has warned that FAKE Pyrantrin worm tablets (Pyrantel 125mg) are in the market. Don't give your children deworming drugs without checking o. Share to all parents").verdict, 'official');
+  // no myth and no alert: still not found, and a hoax-looking one says so
+  const panadol = v('URGENT!!! NAFDAC has banned all Panadol Extra in Nigeria because it contains a deadly virus called Machupo. Do not take it!!! Forward to 10 groups to save lives');
+  assert.equal(panadol.verdict, 'not_found');
+  assert.match(panadol.headline, /looks like a hoax/);
 });
