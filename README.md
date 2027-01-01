@@ -13,7 +13,7 @@
   <img alt="React 18" src="https://img.shields.io/badge/React-18-12a08a">
   <img alt="Express on Node 20" src="https://img.shields.io/badge/Express-Node%2020-0f3d3a">
   <img alt="Data: NAFDAC Greenbook" src="https://img.shields.io/badge/data-NAFDAC%20Greenbook-ffcf5c">
-  <img alt="20 tests" src="https://img.shields.io/badge/tests-20%20passing-12a08a">
+  <img alt="24 tests" src="https://img.shields.io/badge/tests-20%20passing-12a08a">
   <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-0f3d3a">
 </p>
 
@@ -82,7 +82,7 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 npm install
 npm run server   # window 1: the server on port 3001
 npm run dev      # window 2: the app on http://localhost:5173
-npm test         # the 20 tests
+npm test         # the 24 tests
 ```
 
 Photo scanning needs a free [Gemini API key](https://aistudio.google.com). Set it in the same window **before** `npm run server`, and never put it in code or on GitHub:
